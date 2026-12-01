@@ -8,8 +8,8 @@ from lotusim_msgs.msg import MASCmd as MASCmdMsg
 from lotusim_msgs.action import MASCmd, MASCmdArray
 import math
 
-SPAWN_LATITUDE = 1.2605794416293148
-SPAWN_LONGITUDE = 103.7516212463379
+SPAWN_LATITUDE = 1.2421
+SPAWN_LONGITUDE = 103.7198
 SPAWN_ALTITUDE = 0.0
 
 def bearing_to_enu_yaw_rad(bearing_deg: float) -> float:
@@ -50,8 +50,8 @@ class RadarTestSpawner(Node):
         msg = MASCmdMsg()
         msg.cmd_type = MASCmdMsg.CREATE_CMD
         
-        msg.model_name = "commando"  
-        msg.vessel_name = "commando_0" 
+        msg.model_name = "cargo_ship"  
+        msg.vessel_name = "cargo_ship_0" 
 
         geo = GeoPoint()
         geo.latitude = SPAWN_LATITUDE
@@ -64,9 +64,20 @@ class RadarTestSpawner(Node):
         <lotus_param>
             <waypoint_follower>
                 <follower>
-                    <loop>false</loop>
+                    <loop>true</loop>
+                    <linear_accel_limit>0.5</linear_accel_limit>
+                    <angular_accel_limit>0.005</angular_accel_limit>
+                    <angular_velocities_limits>0.01</angular_velocities_limits>
+                    <range_tolerance>2</range_tolerance>
+                    <circle>
+                        <radius>50</radius>
+                    </circle>
                 </follower>
             </waypoint_follower>
+            <render_interface>
+                <publish_render>true</publish_render>
+                <renderer_type_name>cargo_ship</renderer_type_name>
+            </render_interface>
         </lotus_param>
         """
 
@@ -75,7 +86,7 @@ class RadarTestSpawner(Node):
         self.mas_action_client.wait_for_server()
         return self.mas_action_client.send_goal_async(goal_msg)
 
-    def spawn_fremm_circle(self, n_ships=5, radius_m=60):
+    def spawn_fremm_circle(self, n_ships=1, radius_m=60):
         """Spawn n_ships fremm in a circle around the DTMB"""
         goal_msg = MASCmdArray.Goal()
 
@@ -99,8 +110,21 @@ class RadarTestSpawner(Node):
             # Static LRAUV (no physics)
             msg.sdf_string = """
             <lotus_param>
+                <waypoint_follower>
+                    <follower>
+                        <loop>true</loop>
+                        <linear_accel_limit>0.5</linear_accel_limit>
+                        <angular_accel_limit>0.005</angular_accel_limit>
+                        <angular_velocities_limits>0.01</angular_velocities_limits>
+                        <range_tolerance>2</range_tolerance>
+                        <circle>
+                            <radius>20</radius>
+                        </circle>
+                    </follower>
+                </waypoint_follower>
                 <render_interface>
-                    <publish_render>false</publish_render>
+                    <publish_render>true</publish_render>
+                    <renderer_type_name>lrauv</renderer_type_name>
                 </render_interface>
             </lotus_param>
             """
@@ -117,11 +141,11 @@ def main(args=None):
     # Spawn central dtmb ship
     future_dtmb = node.spawn_static_dtmb(heading_deg=90.0)
     rclpy.spin_until_future_complete(node, future_dtmb)
-    node.get_logger().info("DTMB ship spawned")
+    node.get_logger().info("Cargo ship spawned")
 
-    future_fremm= node.spawn_fremm_circle(n_ships=5, radius_m=50)
+    future_fremm= node.spawn_fremm_circle(n_ships=1, radius_m=50)
     rclpy.spin_until_future_complete(node, future_fremm)
-    node.get_logger().info("5 fremm ships spawned around dtmb")
+    node.get_logger().info("1 lrauv ship spawned around dtmb")
 
     try:
         rclpy.spin(node)
