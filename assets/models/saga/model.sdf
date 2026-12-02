@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<sdf version="1.10">
+    <model name="saga">
+        <link name="base_link">
+            <visual name="visual">
+                <geometry>
+                    <mesh>
+                        <uri>model://saga/saga.stl</uri>
+                    </mesh>
+                </geometry>
+            </visual>
+            <collision name="body_collision">
+                <geometry>
+                    <mesh>
+                        <uri>model://saga/saga.stl</uri>
+                        <scale>1 1 1</scale>
+                    </mesh>
+                </geometry>
+            </collision>
+        </link>
+
+    </model>
+</sdf>
