@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <sdf version="1.10">
-    <model name="fremm">
+    <model name="frigate">
         <link name="base_link">
             <visual name="visual">
                 <geometry>
                     <mesh>
-                        <uri>model://fremm/meshes/fremm.dae</uri>
+                        <uri>model://frigate/meshes/frigate.dae</uri>
                         <scale>1 1 1</scale>
                     </mesh>
                 </geometry>
