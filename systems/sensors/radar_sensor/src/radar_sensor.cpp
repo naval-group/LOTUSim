@@ -8,6 +8,13 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+/*
+ * This radar subscribes to the lidar_sensor's point cloud, and produces a radar image
+ * and a radar_msgs::msg::RadarScan message.
+ * The radar is dependant on the lidar, so the lidar must be present in the model and enabled.
+ * The lidar min and max range will determine the radar's min and max range.
+ */
+
 #include "radar_sensor/radar_sensor.hpp"
 
 #include <algorithm>
