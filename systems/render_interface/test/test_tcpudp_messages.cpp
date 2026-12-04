@@ -21,10 +21,10 @@ TEST(TcpUdpMessages, CreateIsValidJson)
     const gz::math::Pose3d pose(1.5, -2.0, 3.25, 0, 0, 0);
     json msg;
     ASSERT_NO_THROW(
-        msg = json::parse(formatCreateMessage("boat", pose, "fremm")));
+        msg = json::parse(formatCreateMessage("boat", pose, "frigate")));
     EXPECT_EQ(msg["cmd"], "create");
     EXPECT_EQ(msg["name"], "boat");
-    EXPECT_EQ(msg["type"], "fremm");
+    EXPECT_EQ(msg["type"], "frigate");
     EXPECT_DOUBLE_EQ(msg["pose"]["x"].get<double>(), 1.5);
     EXPECT_DOUBLE_EQ(msg["pose"]["y"].get<double>(), -2.0);
     EXPECT_DOUBLE_EQ(msg["pose"]["z"].get<double>(), 3.25);

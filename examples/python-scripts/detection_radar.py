@@ -69,16 +69,16 @@ class RadarTestSpawner(Node):
         self.mas_action_client.wait_for_server()
         return self.mas_action_client.send_goal_async(goal_msg)
 
-    def spawn_circling_fremm(self, n_ships=1, circle_radius_m=80):
-        """Spawn n_ships fremm in a circle around the commando"""
+    def spawn_circling_frigate(self, n_ships=1, circle_radius_m=80):
+        """Spawn n_ships frigate in a circle around the commando"""
         goal_msg = MASCmdArray.Goal()
 
         for i in range(n_ships):
 
             msg = MASCmdMsg()
             msg.cmd_type = MASCmdMsg.CREATE_CMD
-            msg.model_name = "fremm"
-            msg.vessel_name = f"fremm_{i}"
+            msg.model_name = "frigate"
+            msg.vessel_name = f"frigate_{i}"
 
             geo = GeoPoint()
             geo.latitude = SPAWN_LATITUDE
@@ -109,12 +109,12 @@ class RadarTestSpawner(Node):
         return self.mas_array_action_client.send_goal_async(goal_msg)
     
 
-    def spawn_static_fremm(self):
+    def spawn_static_frigate(self):
         msg = MASCmdMsg()
         msg.cmd_type = MASCmdMsg.CREATE_CMD
         
-        msg.model_name = "fremm"
-        msg.vessel_name = "fremm_fixed"
+        msg.model_name = "frigate"
+        msg.vessel_name = "frigate_fixed"
 
         angle = (2 * math.pi)
         lat_offset = (65 / 111111.0) * math.cos(angle)  # approx conversion: 1 deg lat ~ 111km
@@ -151,11 +151,11 @@ def main(args=None):
     rclpy.spin_until_future_complete(node, future_commando)
     node.get_logger().info("Commando ship spawned")
 
-    future_circling = node.spawn_circling_fremm(n_ships=1, circle_radius_m=80)
+    future_circling = node.spawn_circling_frigate(n_ships=1, circle_radius_m=80)
     rclpy.spin_until_future_complete(node, future_circling)
 
-    future_fremm = node.spawn_static_fremm()
-    rclpy.spin_until_future_complete(node, future_fremm)
+    future_frigate = node.spawn_static_frigate()
+    rclpy.spin_until_future_complete(node, future_frigate)
 
     try:
         rclpy.spin(node)

@@ -75,8 +75,8 @@ class RadarTestSpawner(Node):
         self.mas_action_client.wait_for_server()
         return self.mas_action_client.send_goal_async(goal_msg)
 
-    def spawn_fremm_circle(self, n_ships=5, radius_m=60):
-        """Spawn n_ships fremm in a circle around the DTMB"""
+    def spawn_frigate_circle(self, n_ships=5, radius_m=60):
+        """Spawn n_ships frigate in a circle around the DTMB"""
         goal_msg = MASCmdArray.Goal()
 
         for i in range(n_ships):
@@ -119,9 +119,9 @@ def main(args=None):
     rclpy.spin_until_future_complete(node, future_dtmb)
     node.get_logger().info("DTMB ship spawned")
 
-    future_fremm= node.spawn_fremm_circle(n_ships=5, radius_m=50)
-    rclpy.spin_until_future_complete(node, future_fremm)
-    node.get_logger().info("5 fremm ships spawned around dtmb")
+    future_frigate= node.spawn_frigate_circle(n_ships=5, radius_m=50)
+    rclpy.spin_until_future_complete(node, future_frigate)
+    node.get_logger().info("5 frigate ships spawned around dtmb")
 
     try:
         rclpy.spin(node)
