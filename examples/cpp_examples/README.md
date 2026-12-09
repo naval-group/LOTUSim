@@ -3,7 +3,7 @@
 ## Using LOTUSim with c++
 
 Every terminal below runs inside `nix develop`, which puts the workspace, the
-LOTUSIM_* paths and `xdyn-for-cs` in scope.
+LOTUSIM_* paths and `xdyn` in scope.
 
 ### For spawn_ships example
 
@@ -29,7 +29,7 @@ In a second terminal, type the following command:
 
 In a first terminal, run:
    ```shell
-   xdyn-for-cs $LOTUSIM_MODELS_PATH/lrauv/lrauv.yml --verbose --address 127.0.0.1 --dt 0.2 --port 12346
+   xdyn serve-cs $LOTUSIM_MODELS_PATH/lrauv/lrauv.yml --verbose --dt 0.2 --port 12346
    ```
 
 2. Run LOTUSim
