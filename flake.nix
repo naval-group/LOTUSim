@@ -31,7 +31,8 @@
 
     # Deliberately no `follows`: xdyn has to hash to what lxdyn's own CI built, or it
     # misses the cache and every contributor compiles the musl closure from source.
-    lxdyn.url = "github:naval-group/lxdyn";
+    # A release tag, which scripts/install_dep.sh reads to download the same xdyn for apt.
+    lxdyn.url = "github:naval-group/lxdyn/26.12";
   };
 
   outputs = { self, nix-ros-overlay, nixpkgs, flake-utils, lotusim-ui-backend, lotusim-ui-frontend, lxdyn }:
@@ -297,9 +298,8 @@
           name = "lotusim-gl-wrapper.sh";
         };
 
-        # xdyn, the physics server each vessel talks to over a websocket. Static musl,
-        # and the derivation installs the three binaries LOTUSim needs — not the `gz`
-        # that would shadow Gazebo's on PATH.
+        # xdyn, the physics server each vessel talks to over a websocket: `xdyn serve-cs`,
+        # one static musl binary.
         xdyn = lxdyn.packages.${system}.xdyn;
 
         # The ROS and Gazebo setup hooks assemble GZ_CONFIG_PATH,
@@ -584,7 +584,7 @@
 
             # mise.toml is the one definition of the project environment; the
             # shell evaluates it so `nix develop` and `mise run` agree, and so
-            # the examples find LOTUSIM_* and xdyn-for-cs without a mise prefix.
+            # the examples find LOTUSIM_* and xdyn without a mise prefix.
             mise trust >/dev/null 2>&1 || true
             eval "$(mise env -s bash)"
 

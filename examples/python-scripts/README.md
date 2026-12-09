@@ -3,7 +3,7 @@
 ## Using LOTUSim with python
 
 Every terminal below runs inside `nix develop`, which puts the workspace, the
-LOTUSIM_* paths and `xdyn-for-cs` in scope.
+LOTUSIM_* paths and `xdyn` in scope.
 
 0. Make the example script executable
 
@@ -54,7 +54,7 @@ Then re-run the script to experiment with different models.
 
 In a first terminal, run:
    ```shell
-   xdyn-for-cs $LOTUSIM_MODELS_PATH/lrauv/lrauv.yml --verbose --address 127.0.0.1 --dt 0.2 --port 12346
+   xdyn serve-cs $LOTUSIM_MODELS_PATH/lrauv/lrauv.yml --verbose --dt 0.2 --port 12346
    ```
 
 2. Run LOTUSim
