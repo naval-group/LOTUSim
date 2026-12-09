@@ -81,15 +81,16 @@
         "src-yaml-cpp": "src-yaml-cpp"
       },
       "locked": {
-        "lastModified": 1795746732,
-        "narHash": "sha256-6V4jREIg5WoBLARVmDk8Mer5CozaSiGO010TAzXZgLI=",
+        "lastModified": 1796798468,
+        "narHash": "sha256-QHiBc5uXgd2WcAXaLLgdn5UBa0spBpilN/KC1/s3KqM=",
         "owner": "naval-group",
         "repo": "lxdyn",
-        "rev": "07a9139f93ca965a5b127f6280660aae1fa9ffa9",
+        "rev": "28df426a8ae325bcf5b6de1d68f45e643304e6fd",
         "type": "github"
       },
       "original": {
         "owner": "naval-group",
+        "ref": "26.12",
         "repo": "lxdyn",
         "type": "github"
       }

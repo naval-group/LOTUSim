@@ -50,12 +50,15 @@ xdyn_script_completion() {
     local cur opts
     cur="${COMP_WORDS[COMP_CWORD]}"
 
-    local contains_xdyn=false
-    if [[ " ${COMP_WORDS[*]} " == *" xdyn "* ||
-        " ${COMP_WORDS[*]} " == *" xdyn-for-ms "* ||
-        " ${COMP_WORDS[*]} " == *" xdyn-for-cs "* ]]; then
+    if [[ ${COMP_CWORD} -eq 1 ]]; then
+        COMPREPLY=($(compgen -W "run serve-cs serve-me serve-waves gz --help --version" -- "${cur}"))
+        return 0
+    fi
 
-        opts="--dt --verbose --address --port --help"
+    if [[ " ${COMP_WORDS[*]} " == *" serve-cs "* ||
+        " ${COMP_WORDS[*]} " == *" serve-me "* ]]; then
+
+        opts="--dt --solver --assets-path --port --grpc --verbose --quiet --help"
 
         local model_dir=${LOTUSIM_PATH}/assets/models/
         local models=($(ls "$model_dir"))
@@ -88,4 +91,4 @@ xdyn_script_completion() {
 
 # Register the completion function for script.sh
 complete -F lotusim_script_completion lotusim
-complete -F xdyn_script_completion xdyn xdyn-for-me xdyn-for-cs
+complete -F xdyn_script_completion xdyn
