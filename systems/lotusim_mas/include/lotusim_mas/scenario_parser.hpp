@@ -51,7 +51,8 @@ private:
         const YAML::Node& render_node,
         const YAML::Node& physics_node,
         const YAML::Node& waypoint_node,
-        const YAML::Node& sensors_node);
+        const YAML::Node& sensors_node,
+        const YAML::Node& power_node);
 
     static void appendRenderInterface(std::string& xml, const YAML::Node& node);
 

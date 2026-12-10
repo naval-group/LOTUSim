@@ -34,6 +34,7 @@
  *       type: imu
  *       update_rate: 100
  *       noise: { angular_velocity: { mean: 0, stddev: 0.0001 } }
+ *       power: { nominal_w: 4.0, priority: 3 }
  *     - name: ais_sensor          # a sensor of the model, removed from this vessel
  *       enabled: false
  *
@@ -136,6 +137,16 @@ inline void appendSensors(std::string& xml, const YAML::Node& node)
             for (std::size_t i = 0; i < s["pose"].size(); ++i)
                 pose += (i ? " " : "") + text(s["pose"][i]);
             block += "<pose>" + escape(pose) + "</pose>";
+        }
+
+        if (s["power"] && s["power"].IsMap()) {
+            std::string power;
+            for (const auto& kv : s["power"]) {
+                const std::string key = text(kv.first);
+                if (isTagName(key) && kv.second.IsScalar())
+                    power += "<" + key + ">" + escape(text(kv.second)) + "</" + key + ">";
+            }
+            block += "<power>" + power + "</power>";
         }
 
         if (s["params"] && s["params"].IsMap())

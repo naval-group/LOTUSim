@@ -170,6 +170,7 @@ private:
             "update_rate",
             "pose",
             "lidar_sensor",
+            "power",
             "param",
             "noise"};
         return keys.count(tag) > 0;
@@ -345,7 +346,7 @@ private:
                 return false;
             }
             const char* raw = e->GetText();
-            const std::string value = raw ? raw : "";
+            std::string value = raw ? raw : "";
             double num;
             if (parseNumber(value, num))
                 out[key] = formatNumber(num);
@@ -435,8 +436,7 @@ private:
             text(doc, sensor, key, value);
 
         const auto specs = noiseSpecs(type);
-        for (const auto* e = cmd->FirstChildElement("noise"); e;
-             e = e->NextSiblingElement("noise")) {
+        for (const auto* e = cmd->FirstChildElement("noise"); e; e = e->NextSiblingElement("noise")) {
             const std::string group = attr(e, "group");
             double mean, stddev;
             if (!parseNumber(attr(e, "mean"), mean) ||
@@ -632,7 +632,48 @@ private:
             }
             radars.push_back(r);
         }
+        if (const auto* pw = cmd->FirstChildElement("power")) {
+            if (!addPower(doc, sensor, pw, name, result, error))
+                return false;
+        }
         link->InsertEndChild(sensor);
+        return true;
+    }
+
+    // <power><nominal_w/><priority/></power> -> <lotusim_power> of sensors
+    // missing values use defaults
+    static bool addPower(
+        tinyxml2::XMLDocument& doc,
+        tinyxml2::XMLElement* sensor,
+        const tinyxml2::XMLElement* power,
+        const std::string& name,
+        Result& result,
+        std::string& error)
+    {
+        double nominal_w = 4.0;
+        long priority = 3;
+        if (auto t = childText(power, "nominal_w")) {
+            if (!parseNumber(*t, nominal_w) || nominal_w < 0) {
+                error = "power: nominal_w must be a number >= 0";
+                return false;
+            }
+        } else {
+            result.warnings.push_back("sensor '" + name + "': power nominal_w is missing, using 4");
+        }
+        if (auto t = childText(power, "priority")) {
+            double p;
+            if (!parseNumber(*t, p) || p != std::floor(p) || p < 1 || p > 4) {
+                error = "power: priority must be 1, 2, 3 or 4";
+                return false;
+            }
+            priority = static_cast<long>(p);
+        } else {
+            result.warnings.push_back("sensor '" + name + "': power priority is missing, using 3");
+        }
+        auto* lp = child(doc, sensor, "lotusim_power");
+        text(doc, lp, "type", "sensor");
+        text(doc, lp, "nominal_w", formatNumber(nominal_w));
+        text(doc, lp, "priority", std::to_string(priority));
         return true;
     }
 

@@ -22,6 +22,7 @@
 #include <sdf/Root.hh>
 
 #include "lotusim_common/common.hpp"
+#include "lotusim_mas/power_builder.hpp"
 #include "lotusim_mas/sensor_builder.hpp"
 
 namespace lotusim::mas {
@@ -145,6 +146,14 @@ std::optional<std::tuple<uint16_t, std::string>> EntitySpawner::addEntity(
                     m_logger->warn("EntitySpawner::addEntity: {}", w);
 
                 lotus_elem->DeleteChild(sensors_elem);
+            }
+
+            if (tinyxml2::XMLElement* power_elem = lotus_elem->FirstChildElement("power_providers")) {
+                const auto power_result = PowerBuilder::apply(sdf_doc, model_elem, power_elem);
+                m_logger->info("EntitySpawner::addEntity: power providers: {} added, {} removed", power_result.added, power_result.removed);
+                for (const auto& w : power_result.warnings)
+                    m_logger->warn("EntitySpawner::addEntity: {}", w);
+                lotus_elem->DeleteChild(power_elem);
             }
 
             // The spawn command's <lotus_param> overwrites the model's own

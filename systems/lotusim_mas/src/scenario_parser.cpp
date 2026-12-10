@@ -9,6 +9,7 @@
  */
 
 #include "lotusim_mas/scenario_parser.hpp"
+#include "lotusim_mas/power_parser.hpp"
 #include "lotusim_mas/sensor_parser.hpp"
 
 #include <cctype>
@@ -103,7 +104,8 @@ Agent ScenarioParser::parseAgent(const std::string& key, const YAML::Node& node)
         node["render_interface"],
         node["physics_interface"],
         node["waypoint_interface"],
-        node["sensors"]);
+        node["sensors"],
+        node["power_providers"]);
 
     return agent;
 }
@@ -112,7 +114,8 @@ std::string ScenarioParser::buildLotusParam(
     const YAML::Node& render_node,
     const YAML::Node& physics_node,
     const YAML::Node& waypoint_node,
-    const YAML::Node& sensors_node)
+    const YAML::Node& sensors_node,
+    const YAML::Node& power_node)
 {
     std::string xml = "<lotus_param>\n";
 
@@ -127,6 +130,9 @@ std::string ScenarioParser::buildLotusParam(
 
     if (sensors_node && sensors_node.IsSequence())
         sensor_parser::appendSensors(xml, sensors_node);
+
+    if (power_node && power_node.IsSequence())
+        power_parser::appendPowerProviders(xml, power_node);
 
     xml += "</lotus_param>";
     return xml;
