@@ -168,7 +168,9 @@ A Merge Request must:
 
 - be sufficiently generic,
 
-- comply with the project’s minimum standards.
+- comply with the project’s minimum standards,
+
+- follow the [AI Contribution Policy](AI_POLICY.md).
 
 In case of disagreement within the Project Team, the decision is escalated to the **Technical Committee**, and then to the **Strategic Committee**, in accordance with the LOTUSim governance process.
 
