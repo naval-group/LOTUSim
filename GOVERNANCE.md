@@ -87,7 +87,7 @@ The branch management strategy for both repositories follows the best practices 
 
 Among the maintainers, the **Project Maintainer**:
 
-- has final responsibility for validating `Merge Request`,
+- has final responsibility for validating `Pull Requests`,
 
 - ensures overall technical and architectural consistency of the project.
 
@@ -103,7 +103,7 @@ Urgent correction of a critical malfunction affecting the stability, execution, 
 
 - Priority assignment to a maintainer, including during an ongoing sprint.
 
-- Integration via a dedicated `Merge Request`.
+- Integration via a dedicated `Pull Request`.
 
 - Final validation by the Project Maintainer.
 
@@ -119,7 +119,7 @@ Correction of an identified malfunction in an existing feature whose impact is n
 
 - Fixed within the normal sprint cycle.
 
-- Integration via a dedicated `Merge Request`.
+- Integration via a dedicated `Pull Request`.
 
 - Final validation by the **Project Maintainer**.
 
@@ -135,7 +135,7 @@ Non-corrective development intended to enhance LOTUSim, including the addition o
 
 - Items are decomposed into technical contributions assigned to **Maintainers**.
 
-- Integration via a dedicated `Merge Request`.
+- Integration via a dedicated `Pull Request`.
 
 - Final validation by the **Project Maintainer**.
 
@@ -153,14 +153,14 @@ Main steps:
 
 2. The contributor forks the project and implements the proposed changes.
 
-3. The contributor submits a `Merge Request`.
+3. The contributor submits a `Pull Request`.
 
 The **Project Team** commits to providing a reasoned response within one month.
 The evaluation may take place during weekly meetings, sprint plannings, or sprint reviews.
 
-### Merge Request Validation Criteria
+### Pull Request Validation Criteria
 
-A Merge Request must:
+A Pull Request must:
 
 - ensure the quality and consistency of LOTUSim releases,
 
@@ -168,7 +168,9 @@ A Merge Request must:
 
 - be sufficiently generic,
 
-- comply with the project’s minimum standards.
+- comply with the project’s minimum standards,
+
+- follow the [AI Contribution Policy](AI_POLICY.md).
 
 In case of disagreement within the Project Team, the decision is escalated to the **Technical Committee**, and then to the **Strategic Committee**, in accordance with the LOTUSim governance process.
 

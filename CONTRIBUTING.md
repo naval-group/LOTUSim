@@ -7,7 +7,7 @@ This document explains how to contribute to the LOTUSim project.
 A few points of scope are worth stating here, as they shape what fits the project.
 
 - **Proprietary names.** Contributions must not expose the names of proprietary platforms or sensors without agreement. Respect each organisation's wishes about being named or not - some choose to be credited, others do not.
-- **AI-generated code.** Treat it with care. Understand, review and verify what you submit. Do not pour in thousands of lines doing forty things at once - one focused change at a time.
+- **AI-generated code.** Follow the [AI Contribution Policy](AI_POLICY.md).
 
 This is a guardrail for a project that means to stay open and modular, not an exhaustive rulebook. Strong rationale and strong community demand can move it.
 
@@ -53,6 +53,7 @@ Please follow this process to propose changes:
 
     - Open a pull request.
     - Clearly reference the related issue and describe the implemented changes.
+    - If you used AI tools, follow the [AI Contribution Policy](AI_POLICY.md).
 
 ## Review and Integration
 
