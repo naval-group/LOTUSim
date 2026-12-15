@@ -1,0 +1,8 @@
+**/.git
+**/build
+**/install
+**/log
+**/lotus_logs
+**/result
+**/result-*
+**/node_modules

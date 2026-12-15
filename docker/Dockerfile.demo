@@ -1,0 +1,82 @@
+# Headless, CPU-only demo image for LOTUSim (IROS 2026, "LOTUSim: Multi-Domain
+# Simulator for Marine Robotics").
+#
+# Follows the upstream Dockerfile.dev recipe (Ubuntu 24.04, ROS 2 Jazzy and Gazebo
+# Harmonic from apt via scripts/install_dep.sh, workspace built by `lotusim
+# install_lotus`) but leaves out the web UI, which needs the two UI repositories
+# beside this one. Adds the xdyn physics server (naval-group/lxdyn, static
+# release binary: physics/xdyn-for-cs in this repo is a Git LFS pointer) and Mesa
+# for software rendering of the Gazebo rendering sensors.
+#
+# Build (from the repository root; at most 3 parallel compile jobs):
+#   docker build -f docker/Dockerfile.demo -t osrr/naval-group__lotusim:demo .
+#
+# Run the demo (two xdyn servers + Gazebo with the LOTUSim plugins, two DTMB
+# frigates in Airy/JONSWAP waves, unit tests, smoke tests; prints
+# "[demo] RESULT: PASS|FAIL" and exits 0|1):
+#   docker run --rm --cpus=3 -e NVIDIA_VISIBLE_DEVICES=void -e ROS_DOMAIN_ID=92 \
+#     --name osrr_lotusim osrr/naval-group__lotusim:demo
+# Options (environment variables, see docker/run_demo.sh):
+#   -e DEMO_SIM_SECONDS=60   wall-clock seconds the coupled simulation runs
+#   -e DEMO_SKIP_TESTS=1     skip the colcon gtest suite
+#   -e DEMO_OUT=/some/dir    where logs and the pose trace are written
+#
+# Interactive shell with the workspace sourced:
+#   docker run --rm -it -e NVIDIA_VISIBLE_DEVICES=void osrr/naval-group__lotusim:demo bash
+FROM ubuntu:24.04
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG BUILD_JOBS=3
+ARG LXDYN_VERSION=26.12.1
+ARG LXDYN_SHA256=4900532314aa10244db105246f776fe0ded60b938d69ecba6a5fcc3476e1051c
+
+ENV ROS_DISTRO=jazzy \
+    LOTUSIM_WS=/lotusim_ws \
+    LOTUSIM_PATH=/lotusim_ws/src/LOTUSim \
+    LOTUSIM_MODELS_PATH=/lotusim_ws/src/LOTUSim/assets/models/ \
+    LOTUSIM_SCENARIOS_PATH=/lotusim_ws/src/LOTUSim/assets/scenarios \
+    XDYN_ASSETS_PATH=/lotusim_ws/src/LOTUSim/assets/models/ \
+    FASTDDS_BUILTIN_TRANSPORTS=UDPv4 \
+    MAKEFLAGS=-j${BUILD_JOBS} \
+    COLCON_DEFAULTS_FILE=/etc/colcon-defaults.yaml \
+    LIBGL_ALWAYS_SOFTWARE=1
+
+WORKDIR ${LOTUSIM_WS}
+
+# Limit colcon to BUILD_JOBS packages at a time (MAKEFLAGS limits each package).
+RUN printf 'build:\n  parallel-workers: %s\ntest:\n  parallel-workers: %s\n' \
+        "${BUILD_JOBS}" "${BUILD_JOBS}" > /etc/colcon-defaults.yaml
+
+# Everything but docker/, so editing the demo scripts does not rebuild the workspace.
+COPY assets src/LOTUSim/assets
+COPY examples src/LOTUSim/examples
+COPY interfaces src/LOTUSim/interfaces
+COPY physics src/LOTUSim/physics
+COPY scripts src/LOTUSim/scripts
+COPY systems src/LOTUSim/systems
+COPY docs src/LOTUSim/docs
+COPY LICENSE README.md mise.toml src/LOTUSim/
+
+# Upstream installer and build (same as Dockerfile.dev), plus Mesa/EGL for
+# software rendering and xdyn from the lxdyn release.
+RUN ln -s "${LOTUSIM_PATH}/scripts/lotusim" /usr/local/bin/lotusim && \
+    lotusim install_lotus && \
+    apt-get install -y --no-install-recommends \
+        libegl-mesa0 libgl1-mesa-dri libglx-mesa0 xvfb procps && \
+    curl -fsSL -o /tmp/lxdyn.tar.gz \
+        "https://github.com/naval-group/lxdyn/releases/download/${LXDYN_VERSION}/lxdyn-${LXDYN_VERSION}-x86_64-linux.tar.gz" && \
+    echo "${LXDYN_SHA256}  /tmp/lxdyn.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/lxdyn.tar.gz -C /tmp && \
+    install -m 0755 "/tmp/lxdyn-${LXDYN_VERSION}-x86_64-linux/xdyn" /usr/local/bin/xdyn && \
+    rm -rf /tmp/lxdyn* /var/lib/apt/lists/* log
+
+COPY docker/run_demo.sh docker/demo_client.py docker/entrypoint.sh /opt/lotusim-demo/
+
+RUN useradd -m -s /bin/bash lotus && \
+    chown -R lotus:lotus "${LOTUSIM_WS}"
+USER lotus
+
+ENTRYPOINT ["/opt/lotusim-demo/entrypoint.sh"]
+CMD ["/opt/lotusim-demo/run_demo.sh"]
