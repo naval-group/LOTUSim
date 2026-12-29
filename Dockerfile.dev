@@ -19,6 +19,7 @@ ENV ROS_DISTRO=jazzy \
     LOTUSIM_PATH=/lotusim_ws/src/LOTUSim \
     LOTUSIM_MODELS_PATH=/lotusim_ws/src/LOTUSim/assets/models/ \
     LOTUSIM_SCENARIOS_PATH=/lotusim_ws/src/LOTUSim/assets/scenarios \
+    LOTUSIM_DEFAULTS_PATH=/lotusim_ws/src/LOTUSim/systems/lotusim_common/include/lotusim_common/lotusim_defaults.yaml \
     FASTDDS_BUILTIN_TRANSPORTS=UDPv4 \
     LOTUSIM_UI_HOST=0.0.0.0 \
     LOTUSIM_UI_PORT=8080

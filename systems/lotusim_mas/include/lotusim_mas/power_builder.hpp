@@ -21,8 +21,10 @@
 #include <utility>
 #include <vector>
 
-namespace lotusim::mas {
+#include "lotusim_common/defaults.hpp"
 
+namespace lotusim::mas {
+using Defaults = lotusim::common::Defaults;
 /**
  * applies the power providers to the SDF of a vessel, in scenario file.
  *
@@ -39,50 +41,15 @@ public:
         std::vector<std::string> warnings;
     };
 
-    struct ParamDef {
-        const char* key;
-        const char* default_value;
-        bool text;
-    };
-
-    static const std::vector<ParamDef>& paramsOf(const std::string& type)
-    {
-        static const std::vector<ParamDef> battery = {
-            {"capacity_ah", "100", false},
-            {"initial_soc", "0.95", false},
-            {"voltage_min", "6", false},
-            {"voltage_nominal", "12", false}};
-        static const std::vector<ParamDef> generator = {
-            {"fuel_type", "diesel", true},
-            {"fuel_capacity", "100", false},
-            {"fuel_level_start", "100", false},
-            {"rated_output_w", "1000", false},
-            {"efficiency", "0.5", false},
-            {"voltage_nominal", "48", false}};
-        static const std::vector<ParamDef> rpm_generator = {
-            {"fuel_type", "diesel", true},
-            {"fuel_capacity", "100", false},
-            {"fuel_level_start", "100", false},
-            {"rated_output_w", "1000", false},
-            {"rated_rpm", "2000", false},
-            {"efficiency", "0.5", false},
-            {"voltage_nominal", "48", false}};
-        static const std::vector<ParamDef> none;
-        if (type == "simple_battery")
-            return battery;
-        if (type == "simple_generator")
-            return generator;
-        if (type == "rpm_generator")
-            return rpm_generator;
-        return none;
-    }
-
     static Result apply(
         tinyxml2::XMLDocument& doc,
         tinyxml2::XMLElement* model,
-        const tinyxml2::XMLElement* providers)
+        const tinyxml2::XMLElement* providers,
+        const Defaults* defaults = nullptr)
     {
         Result result;
+        static const Defaults kNoDefaults;
+        const Defaults& d = defaults ? *defaults : kNoDefaults;
         std::set<std::string> seen;
 
         for (const tinyxml2::XMLElement* cmd = providers->FirstChildElement("provider");
@@ -139,7 +106,7 @@ public:
             }
 
             std::string error;
-            if (addProvider(doc, model, cmd, name, type, result, error))
+            if (addProvider(doc, model, cmd, name, type, d, result, error))
                 ++result.added;
             else
                 result.warnings.push_back(
@@ -190,14 +157,20 @@ private:
         const tinyxml2::XMLElement* cmd,
         const std::string& name,
         const std::string& type,
+        const Defaults& defaults,
         Result& result,
         std::string& error)
     {
-        const auto& defs = paramsOf(type);
-        if (defs.empty()) {
-            error = "type must be simple_battery, simple_generator or rpm_generator";
+        if (defaults.empty()) {
+            error = "lotusim_defaults.yaml is not loaded (check LOTUSIM_DEFAULTS_PATH)";
             return false;
         }
+        const auto* defs_ptr = defaults.provider(type);
+        if (!defs_ptr) {
+            error = "'" + type + "' is not a provider type listed in lotusim_defaults.yaml";
+            return false;
+        }
+        const auto& defs = *defs_ptr;
 
         std::map<std::string, std::string> given;
         for (const auto* p = cmd->FirstChildElement("param"); p;
@@ -219,32 +192,23 @@ private:
             std::string value;
             auto it = given.find(d.key);
             if (it == given.end() || it->second.empty()) {
-                value = d.default_value;
+                value = d.value;
                 result.warnings.push_back(
-                    "power provider '" + name + "': " + d.key + " is missing, using " +
-                    value);
+                    "power provider '" + name + "': " + d.key + " is missing, using " + value);
             } else if (d.text) {
                 value = it->second;
             } else {
                 double v;
-                if (!parseNumber(it->second, v) || v < 0) {
-                    error = std::string(d.key) + " must be a number >= 0";
+                if (!parseNumber(it->second, v) || (d.min && v < *d.min) || (d.max && v > *d.max)) {
+                    error = d.key + " must be a number" +
+                            (d.min ? " >= " + formatNumber(*d.min) : "") +
+                            (d.max ? " and <= " + formatNumber(*d.max) : "");
                     return false;
                 }
                 value = formatNumber(v);
             }
             values.emplace_back(d.key, value);
         }
-        for (const auto& [k, v] : values) {
-            if (k == "initial_soc") {
-                const double s = std::atof(v.c_str());
-                if (s > 1.0) {
-                    error = "initial_soc must be between 0 and 1";
-                    return false;
-                }
-            }
-        }
-
         auto* power = doc.NewElement("lotusim_power");
         auto add = [&](const std::string& tag, const std::string& value) {
             auto* e = doc.NewElement(tag.c_str());

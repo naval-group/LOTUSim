@@ -6,6 +6,7 @@ LOTUSIM_MODELS_PATH = "{{config_root}}/assets/models/"
 # The root xdyn resolves a YAML's relative mesh and seabed paths against.
 XDYN_ASSETS_PATH = "{{config_root}}/assets/models/"
 LOTUSIM_SCENARIOS_PATH = "{{config_root}}/assets/scenarios"
+LOTUSIM_DEFAULTS_PATH = "{{config_root}}/systems/lotusim_common/include/lotusim_common/lotusim_defaults.yaml"
 LOTUSIM_LOG_LEVEL = "info"
 
 GZ_SIM_SYSTEM_PLUGIN_PATH = "{{config_root}}/install/lib"

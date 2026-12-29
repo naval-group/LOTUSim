@@ -22,8 +22,10 @@
 #include <string>
 #include <vector>
 
-namespace lotusim::mas {
+#include "lotusim_common/defaults.hpp"  
 
+namespace lotusim::mas {
+using Defaults = lotusim::common::Defaults;
 /**
  * applies the sensors to the SDF of a vessel, in memory.
  * The model files are never written, so 2 vessels of the same model can have different sensors
@@ -53,10 +55,10 @@ namespace lotusim::mas {
  */
 class SensorBuilder {
 public:
-    // vessel names (radar's lidar topic needs them)
     struct Context {
         std::string world;
         std::string vessel;
+        const Defaults* defaults = nullptr;
     };
 
     struct Result {
@@ -66,26 +68,6 @@ public:
         std::vector<std::string> warnings;
     };
 
-    // defaults used when a value is missing
-    static constexpr double kDefaultUpdateRate = 10.0;  // Hz
-    static const std::vector<std::pair<std::string, std::string>>& lidarDefaults()
-    {
-        static const std::vector<std::pair<std::string, std::string>> d = {
-            {"range_min", "5"},
-            {"range_max", "100"},
-            {"range_resolution", "0.01"},
-            {"horizontal_samples", "360"},
-            {"horizontal_resolution", "1"},
-            {"horizontal_min_angle", "-3.14159"},
-            {"horizontal_max_angle", "3.14159"},
-            {"vertical_samples", "1"},
-            {"vertical_min_angle", "0.2618"},
-            {"vertical_max_angle", "0.2618"},
-            {"noise_stddev", "0.01"},
-            {"visualize", "true"}};
-        return d;
-    }
-
     static Result apply(
         tinyxml2::XMLDocument& doc,
         tinyxml2::XMLElement* model,
@@ -93,6 +75,8 @@ public:
         const Context& ctx)
     {
         Result result;
+        static const Defaults kNoDefaults;
+        const Defaults& defaults = ctx.defaults ? *ctx.defaults : kNoDefaults;
         tinyxml2::XMLElement* link = targetLink(model);
         std::set<std::string> seen;
         std::vector<PendingRadar> radars;
@@ -110,26 +94,28 @@ public:
                 result.warnings.push_back("sensor skipped: duplicate name '" + name + "'");
                 continue;
             }
-            for (const auto* c = cmd->FirstChildElement(); c;
-                 c = c->NextSiblingElement())
+
+            for (const auto* c = cmd->FirstChildElement(); c; c = c->NextSiblingElement())
                 if (!isKnownKey(c->Name()))
                     result.warnings.push_back("sensor '" + name + "': unknown key '" + c->Name() + "' ignored");
 
             std::string error;
             bool enabled = true;
-            if (auto t = childText(cmd, "enabled")) {
+            if (auto t = childText(cmd, "enabled")){
                 if (!parseBool(*t, enabled)) {
                     result.warnings.push_back(
                         "sensor '" + name + "' skipped: enabled must be true or false");
                     continue;
                 }
             }
-
             if (tinyxml2::XMLElement* existing = findSensor(model, name)) {
                 if (!enabled) {
                     existing->Parent()->DeleteChild(existing);
                     ++result.removed;
                 } else if (overrideSensor(doc, existing, cmd, error)) {
+                    if (cmd->FirstChildElement("power"))
+                        result.warnings.push_back(
+                            "sensor '" + name + "': power of a model sensor cannot be changed");
                     ++result.overridden;
                 } else {
                     result.warnings.push_back(
@@ -145,7 +131,7 @@ public:
                 result.warnings.push_back("sensor '" + name + "' skipped: the model has no <link>");
                 continue;
             }
-            if (addSensor(doc, link, cmd, name, type, result, radars, error))
+            if (addSensor(doc, link, cmd, name, type, defaults, result, radars, error))
                 ++result.added;
             else
                 result.warnings.push_back("sensor '" + name + "' skipped: " + error);
@@ -175,33 +161,6 @@ private:
             "noise"};
         return keys.count(tag) > 0;
     }
-
-    static bool isSupportedType(const std::string& type)
-    {
-        static const std::set<std::string> types = {
-            "imu", "ais", "subsea_pressure", "radar", "sector_scanner"};
-        return types.count(type) > 0;
-    }
-
-    // where each noise group goes in the SDF of the sensor
-    struct NoiseSpec {
-        const char* group;
-        const char* path;
-        bool per_axis;
-    };
-
-    static std::vector<NoiseSpec> noiseSpecs(const std::string& type)
-    {
-        if (type == "imu")
-            return {
-                {"angular_velocity", "imu/angular_velocity", true},
-                {"linear_acceleration", "imu/linear_acceleration", true}};
-        if (type == "subsea_pressure")
-            return {{"measurement", "pressure", false}};
-        return {};
-    }
-
-    // ── helpers ────────────────────────────────────────────────────────
 
     static std::string attr(const tinyxml2::XMLElement* e, const char* name)
     {
@@ -273,7 +232,7 @@ private:
         return b == std::string::npos ? std::string{} : s.substr(b, f - b + 1);
     }
 
-    // x y z roll pitch yaw
+    // x y z roll pitch yaw -> normalised text, or empty on error
     static std::string normalisePose(const std::string& text)
     {
         std::istringstream in(text);
@@ -313,7 +272,8 @@ private:
     static tinyxml2::XMLElement* targetLink(tinyxml2::XMLElement* model)
     {
         tinyxml2::XMLElement* first = nullptr;
-        for (auto* l = model->FirstChildElement("link"); l; l = l->NextSiblingElement("link")) {
+        for (auto* l = model->FirstChildElement("link"); l;
+             l = l->NextSiblingElement("link")) {
             if (!first)
                 first = l;
             if (attr(l, "name") == "base_link")
@@ -326,7 +286,8 @@ private:
         tinyxml2::XMLElement* model,
         const std::string& name)
     {
-        for (auto* l = model->FirstChildElement("link"); l; l = l->NextSiblingElement("link"))
+        for (auto* l = model->FirstChildElement("link"); l;
+             l = l->NextSiblingElement("link"))
             for (auto* s = l->FirstChildElement("sensor"); s;
                  s = s->NextSiblingElement("sensor"))
                 if (attr(s, "name") == name)
@@ -334,6 +295,7 @@ private:
         return nullptr;
     }
 
+    // <param key="k">v</param> children -> {k: v}. Values are numbers or true/false
     static bool readParams(
         const tinyxml2::XMLElement* parent,
         std::map<std::string, std::string>& out,
@@ -360,18 +322,19 @@ private:
         return true;
     }
 
-    // update_rate: missing -> default (with a warning); present -> must be > 0.
+    // update_rate: missing -> the default of the type; present -> must be > 0
     static bool readRate(
         const tinyxml2::XMLElement* cmd,
         const std::string& name,
+        double fallback,
         double& rate,
         Result& result,
         std::string& error)
     {
         auto t = childText(cmd, "update_rate");
         if (!t) {
-            rate = kDefaultUpdateRate;
-            result.warnings.push_back("sensor '" + name + "': update_rate is missing, using " + formatNumber(kDefaultUpdateRate) + " Hz");
+            rate = fallback;
+            result.warnings.push_back( "sensor '" + name + "': update_rate is missing, using " + formatNumber(fallback) + " Hz");
             return true;
         }
         if (!parseNumber(*t, rate) || rate <= 0) {
@@ -381,7 +344,7 @@ private:
         return true;
     }
 
-    // replace always_on / update_rate / pose
+    // existing sensor: replace always_on / update_rate / pose
     static bool overrideSensor(
         tinyxml2::XMLDocument& doc,
         tinyxml2::XMLElement* existing,
@@ -413,6 +376,10 @@ private:
             }
             values["pose"] = pose;
         }
+        if (values.empty()) {
+            error = "it is already in the model and the entry changes nothing (use enabled: false to remove it)";
+            return false;
+        }
         for (const auto& [tag, value] : values) {
             while (auto* old = existing->FirstChildElement(tag.c_str()))
                 existing->DeleteChild(old);
@@ -421,12 +388,159 @@ private:
         return true;
     }
 
-    // sensor of LOTUSim plugin
+    // new sensor
+    static tinyxml2::XMLElement* ensurePath(
+        tinyxml2::XMLDocument& doc,
+        tinyxml2::XMLElement* base,
+        const std::string& path)
+    {
+        tinyxml2::XMLElement* cur = base;
+        std::istringstream in(path);
+        std::string seg;
+        while (std::getline(in, seg, '/')) {
+            tinyxml2::XMLElement* c = cur->FirstChildElement(seg.c_str());
+            cur = c ? c : child(doc, cur, seg);
+        }
+        return cur;
+    }
+
+    static void addGaussian(
+        tinyxml2::XMLDocument& doc,
+        tinyxml2::XMLElement* parent,
+        double mean,
+        double stddev)
+    {
+        auto* n = child(doc, parent, "noise");
+        n->SetAttribute("type", "gaussian");
+        text(doc, n, "mean", formatNumber(mean));
+        text(doc, n, "stddev", formatNumber(stddev));
+    }
+
+    static bool addSensor(
+        tinyxml2::XMLDocument& doc,
+        tinyxml2::XMLElement* link,
+        const tinyxml2::XMLElement* cmd,
+        const std::string& name,
+        const std::string& type,
+        const Defaults& defaults,
+        Result& result,
+        std::vector<PendingRadar>& radars,
+        std::string& error)
+    {
+        if (defaults.empty()) {
+            error = "lotusim_defaults.yaml is not loaded (check LOTUSIM_DEFAULTS_PATH)";
+            return false;
+        }
+        const Defaults::SensorType* def = defaults.sensor(type);
+        if (!def)
+            def = defaults.companionSensor(type);
+        const bool is_lidar = defaults.companionSensor(type) != nullptr;
+        if (!def) {
+            error = "it is not in the model and '" + type + "' is not a type listed in lotusim_defaults.yaml";
+            return false;
+        }
+
+        double rate;
+        if (!readRate(cmd, name, def->update_rate, rate, result, error))
+            return false;
+        std::string pose = "0 0 0 0 0 0";
+        if (auto t = childText(cmd, "pose")) {
+            pose = normalisePose(*t);
+            if (pose.empty()) {
+                error = "pose needs 6 numbers";
+                return false;
+            }
+        }
+        bool always_on = true;
+        if (auto t = childText(cmd, "always_on"))
+            if (!parseBool(*t, always_on)) {
+                error = "always_on must be true or false";
+                return false;
+            }
+        std::map<std::string, std::string> params;
+        if (!readParams(cmd, params, error))
+            return false;
+
+        tinyxml2::XMLElement* sensor = doc.NewElement("sensor");
+        sensor->SetAttribute("name", name.c_str());
+        bool ok = is_lidar
+                      ? buildLidar(doc, sensor, name, *def, params, result, error)
+                      : buildCustom(doc, sensor, cmd, type, *def, params, error);
+        if (!ok)
+            return false;
+
+        sensor->InsertFirstChild(text(doc, sensor, "pose", pose));
+        sensor->InsertFirstChild(text(doc, sensor, "update_rate", formatNumber(rate)));
+        sensor->InsertFirstChild(text(doc, sensor, "always_on", always_on ? "true" : "false"));
+
+        if (type == "radar") {
+            PendingRadar r;
+            r.sensor = sensor;
+            r.name = name;
+            r.has_psf_max_range = params.count("psf_max_range") > 0;
+            if (auto t = childText(cmd, "lidar_sensor"); t && !t->empty()) {
+                r.lidar_name = *t;
+            } else {
+                r.lidar_name = name + "_lidar";
+                result.warnings.push_back(
+                    "sensor '" + name + "': lidar_sensor is missing, using '" +
+                    r.lidar_name + "'");
+            }
+            radars.push_back(r);
+        }
+        if (const auto* pw = cmd->FirstChildElement("power")) {
+            if (!addPower(doc, sensor, pw, name, defaults, result, error))
+                return false;
+        }
+        link->InsertEndChild(sensor);
+        return true;
+    }
+
+    // <power><nominal_w/><priority/></power> -> the <lotusim_power> consumer of the sensor
+    // Missing values use defaults
+    static bool addPower(
+        tinyxml2::XMLDocument& doc,
+        tinyxml2::XMLElement* sensor,
+        const tinyxml2::XMLElement* power,
+        const std::string& name,
+        const Defaults& defaults,
+        Result& result,
+        std::string& error)
+    {
+        double nominal_w = defaults.sensor_nominal_w;
+        long priority = defaults.sensor_priority;
+        if (auto t = childText(power, "nominal_w")) {
+            if (!parseNumber(*t, nominal_w) || nominal_w < 0) {
+                error = "power: nominal_w must be a number >= 0";
+                return false;
+            }
+        } else {
+            result.warnings.push_back("sensor '" + name + "': power nominal_w is missing, using " + formatNumber(nominal_w));
+        }
+        if (auto t = childText(power, "priority")) {
+            double p;
+            if (!parseNumber(*t, p) || p != std::floor(p) || p < 1 || p > 4) {
+                error = "power: priority must be 1, 2, 3 or 4";
+                return false;
+            }
+            priority = static_cast<long>(p);
+        } else {
+            result.warnings.push_back("sensor '" + name + "': power priority is missing, using " + std::to_string(priority));
+        }
+        auto* lp = child(doc, sensor, "lotusim_power");
+        text(doc, lp, "type", "sensor");
+        text(doc, lp, "nominal_w", formatNumber(nominal_w));
+        text(doc, lp, "priority", std::to_string(priority));
+        return true;
+    }
+
+    // A sensor of the LOTUSim plugin: type="custom" gz:type="<type>".
     static bool buildCustom(
         tinyxml2::XMLDocument& doc,
         tinyxml2::XMLElement* sensor,
         const tinyxml2::XMLElement* cmd,
         const std::string& type,
+        const Defaults::SensorType& def,
         const std::map<std::string, std::string>& params,
         std::string& error)
     {
@@ -435,8 +549,9 @@ private:
         for (const auto& [key, value] : params)
             text(doc, sensor, key, value);
 
-        const auto specs = noiseSpecs(type);
-        for (const auto* e = cmd->FirstChildElement("noise"); e; e = e->NextSiblingElement("noise")) {
+        const auto& specs = def.noise;
+        for (const auto* e = cmd->FirstChildElement("noise"); e;
+             e = e->NextSiblingElement("noise")) {
             const std::string group = attr(e, "group");
             double mean, stddev;
             if (!parseNumber(attr(e, "mean"), mean) ||
@@ -444,7 +559,7 @@ private:
                 error = "noise '" + group + "' needs a mean and a stddev >= 0";
                 return false;
             }
-            const NoiseSpec* spec = nullptr;
+            const Defaults::Noise* spec = nullptr;
             for (const auto& s : specs)
                 if (group == s.group)
                     spec = &s;
@@ -456,7 +571,8 @@ private:
             if (spec->per_axis) {
                 for (const char* axis : {"x", "y", "z"}) {
                     auto* a = where->FirstChildElement(axis);
-                    addGaussian(doc, a ? a : child(doc, where, axis), mean, stddev);
+                    addGaussian(
+                        doc, a ? a : child(doc, where, axis), mean, stddev);
                 }
             } else {
                 addGaussian(doc, where, mean, stddev);
@@ -465,25 +581,37 @@ private:
         return true;
     }
 
+    // A gazebo gpu_lidar. Missing values use the companion defaults of lotusim_defaults.yaml, with a warning
     static bool buildLidar(
         tinyxml2::XMLDocument& doc,
         tinyxml2::XMLElement* sensor,
         const std::string& name,
+        const Defaults::SensorType& def,
         const std::map<std::string, std::string>& given,
         Result& result,
         std::string& error)
     {
         std::map<std::string, std::string> v;
         std::string missing;
-        for (const auto& [key, def] : lidarDefaults()) {
-            auto it = given.find(key);
+        for (const auto& p : def.params) {
+            auto it = given.find(p.key);
             if (it == given.end()) {
-                v[key] = def;
-                missing += (missing.empty() ? "" : ", ") + key;
+                v[p.key] = p.value;
+                missing += (missing.empty() ? "" : ", ") + p.key;
             } else {
-                v[key] = it->second;
+                v[p.key] = it->second;
             }
         }
+        for (const char* k :
+             {"range_min", "range_max", "range_resolution", "horizontal_samples",
+              "horizontal_resolution", "horizontal_min_angle",
+              "horizontal_max_angle", "vertical_samples", "vertical_min_angle",
+              "vertical_max_angle", "noise_stddev", "visualize"})
+            if (!v.count(k)) {
+                error = std::string("lotusim_defaults.yaml has no '") + k +
+                        "' for the lidar";
+                return false;
+            }
         for (const auto& [key, value] : given)
             if (!v.count(key))
                 result.warnings.push_back("sensor '" + name + "': unknown lidar value '" + key + "' ignored");
@@ -540,143 +668,6 @@ private:
         return true;
     }
 
-    // new sensor 
-    static tinyxml2::XMLElement* ensurePath(
-        tinyxml2::XMLDocument& doc,
-        tinyxml2::XMLElement* base,
-        const std::string& path)
-    {
-        tinyxml2::XMLElement* cur = base;
-        std::istringstream in(path);
-        std::string seg;
-        while (std::getline(in, seg, '/')) {
-            tinyxml2::XMLElement* c = cur->FirstChildElement(seg.c_str());
-            cur = c ? c : child(doc, cur, seg);
-        }
-        return cur;
-    }
-
-    static void addGaussian(
-        tinyxml2::XMLDocument& doc,
-        tinyxml2::XMLElement* parent,
-        double mean,
-        double stddev)
-    {
-        auto* n = child(doc, parent, "noise");
-        n->SetAttribute("type", "gaussian");
-        text(doc, n, "mean", formatNumber(mean));
-        text(doc, n, "stddev", formatNumber(stddev));
-    }
-
-    static bool addSensor(
-        tinyxml2::XMLDocument& doc,
-        tinyxml2::XMLElement* link,
-        const tinyxml2::XMLElement* cmd,
-        const std::string& name,
-        const std::string& type,
-        Result& result,
-        std::vector<PendingRadar>& radars,
-        std::string& error)
-    {
-        const bool is_lidar = type == "gpu_lidar";
-        if (!is_lidar && !isSupportedType(type)) {
-            error = "it is not in the model and '" + type + "' is not a type the plugin creates (imu, ais, "
-                    "subsea_pressure, radar, sector_scanner, gpu_lidar)";
-            return false;
-        }
-
-        double rate;
-        if (!readRate(cmd, name, rate, result, error))
-            return false;
-        std::string pose = "0 0 0 0 0 0";
-        if (auto t = childText(cmd, "pose")) {
-            pose = normalisePose(*t);
-            if (pose.empty()) {
-                error = "pose needs 6 numbers";
-                return false;
-            }
-        }
-        bool always_on = true;
-        if (auto t = childText(cmd, "always_on"))
-            if (!parseBool(*t, always_on)) {
-                error = "always_on must be true or false";
-                return false;
-            }
-        std::map<std::string, std::string> params;
-        if (!readParams(cmd, params, error))
-            return false;
-
-        tinyxml2::XMLElement* sensor = doc.NewElement("sensor");
-        sensor->SetAttribute("name", name.c_str());
-        bool ok = is_lidar ? buildLidar(doc, sensor, name, params, result, error)
-                           : buildCustom(doc, sensor, cmd, type, params, error);
-        if (!ok)
-            return false;
-
-        sensor->InsertFirstChild(text(doc, sensor, "pose", pose));
-        sensor->InsertFirstChild(text(doc, sensor, "update_rate", formatNumber(rate)));
-        sensor->InsertFirstChild(text(doc, sensor, "always_on", always_on ? "true" : "false"));
-
-        if (type == "radar") {
-            PendingRadar r;
-            r.sensor = sensor;
-            r.name = name;
-            r.has_psf_max_range = params.count("psf_max_range") > 0;
-            if (auto t = childText(cmd, "lidar_sensor"); t && !t->empty()) {
-                r.lidar_name = *t;
-            } else {
-                r.lidar_name = name + "_lidar";
-                result.warnings.push_back(
-                    "sensor '" + name + "': lidar_sensor is missing, using '" +
-                    r.lidar_name + "'");
-            }
-            radars.push_back(r);
-        }
-        if (const auto* pw = cmd->FirstChildElement("power")) {
-            if (!addPower(doc, sensor, pw, name, result, error))
-                return false;
-        }
-        link->InsertEndChild(sensor);
-        return true;
-    }
-
-    // <power><nominal_w/><priority/></power> -> <lotusim_power> of sensors
-    // missing values use defaults
-    static bool addPower(
-        tinyxml2::XMLDocument& doc,
-        tinyxml2::XMLElement* sensor,
-        const tinyxml2::XMLElement* power,
-        const std::string& name,
-        Result& result,
-        std::string& error)
-    {
-        double nominal_w = 4.0;
-        long priority = 3;
-        if (auto t = childText(power, "nominal_w")) {
-            if (!parseNumber(*t, nominal_w) || nominal_w < 0) {
-                error = "power: nominal_w must be a number >= 0";
-                return false;
-            }
-        } else {
-            result.warnings.push_back("sensor '" + name + "': power nominal_w is missing, using 4");
-        }
-        if (auto t = childText(power, "priority")) {
-            double p;
-            if (!parseNumber(*t, p) || p != std::floor(p) || p < 1 || p > 4) {
-                error = "power: priority must be 1, 2, 3 or 4";
-                return false;
-            }
-            priority = static_cast<long>(p);
-        } else {
-            result.warnings.push_back("sensor '" + name + "': power priority is missing, using 3");
-        }
-        auto* lp = child(doc, sensor, "lotusim_power");
-        text(doc, lp, "type", "sensor");
-        text(doc, lp, "nominal_w", formatNumber(nominal_w));
-        text(doc, lp, "priority", std::to_string(priority));
-        return true;
-    }
-
     // radars: point each one to its lidar, once all sensors are in
     static void resolveRadars(
         tinyxml2::XMLDocument& doc,
@@ -702,10 +693,10 @@ private:
                 continue;
             }
             const auto* link = lidar->Parent()->ToElement();
-            text(doc, r.sensor, "lidar_gz_topic", 
+            text(doc, r.sensor, "lidar_gz_topic",
                  "world/" + ctx.world + "/model/" + ctx.vessel + "/link/" +
-                     attr(link, "name") + "/sensor/" + r.lidar_name + "/scan/points"
-                );
+                     attr(link, "name") + "/sensor/" + r.lidar_name +
+                     "/scan/points");
 
             // psf_max_range follows the lidar's range max, unless given.
             if (!r.has_psf_max_range) {

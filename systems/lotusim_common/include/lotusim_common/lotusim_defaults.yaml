@@ -1,0 +1,127 @@
+# LOTUSim defaults: 1 source of truth for sensors, power providers and the default values used for it.
+#
+# Read by:
+#   - LOTUSim (EntitySpawner -> SensorBuilder / PowerBuilder): the types that can be created,
+#     where each noise goes in the SDF, and the value used when one is missing
+#   - UI backend: served to the Add Vessel menu (GET /defaults), which fills the menu
+#     with these values and writes all of them in the scenario
+#
+# KEEP IN SYNC with lotusim_sensor_plugin.cpp: when a sensor type is added to the plugin
+#
+# sensors.<type>
+#   label        shown in the UI
+#   update_rate  default update rate (Hz)
+#   params       <key>value</key> children of the sensor. hidden: true = written, not shown
+#   noise        gaussian noise groups: sdf_path is where the <noise> goes in the sensor
+#   companion    a second sensor written next to this one (a radar reads a lidar). It is
+#                named <sensor name> + name_suffix; the form asks for both at once
+# power_providers.<type>   batteries and generators. min / max are checked by LOTUSim
+# sensor_power   what a sensor draws from the providers
+
+sensor_power:
+  nominal_w: 4.0
+  priority: 3     # 1 critical
+
+sensors:
+  imu:
+    label: IMU
+    update_rate: 100
+    noise:
+      - { key: angular_velocity, label: Angular velocity noise, mean: 0, stddev: 0.0001, sdf_path: imu/angular_velocity, per_axis: true }
+      - { key: linear_acceleration, label: Linear acceleration noise, mean: 0, stddev: 0.01, sdf_path: imu/linear_acceleration, per_axis: true }
+
+  ais:
+    label: AIS
+    update_rate: 1
+
+  subsea_pressure:
+    label: Subsea pressure
+    update_rate: 1
+    params:
+      - { key: saturation, label: Saturation, unit: kPa, default: 3000.0 }
+      - { key: standard_pressure, label: Surface pressure, unit: kPa, default: 101.325, hidden: true }
+      - { key: kPa_per_meter, label: Pressure per metre of depth, unit: kPa/m, default: 9.80638, hidden: true }
+      - { key: estimate_depth_on, label: Estimate depth, default: false, hidden: true }
+    noise:
+      - { key: measurement, label: Pressure noise (kPa), mean: 0, stddev: 0.01, sdf_path: pressure, per_axis: false }
+
+  radar:
+    label: Radar
+    update_rate: 1
+    params:
+      - { key: psf_ellipse_width, label: PSF ellipse width, default: 15000 }
+      - { key: psf_ellipse_height, label: PSF ellipse height, default: 5000 }
+      - { key: psf_range_factor, label: PSF range factor, default: 0.2 }
+    companion:
+      type: gpu_lidar
+      name_suffix: _lidar
+      label: Lidar
+      update_rate: 10
+      params:
+        - { key: range_min, label: Min range, unit: m, default: 5 }
+        - { key: range_max, label: Max range, unit: m, default: 100 }
+        - { key: range_resolution, label: Range resolution, unit: m, default: 0.01 }
+        - { key: horizontal_samples, label: Horizontal samples, default: 360 }
+        - { key: horizontal_resolution, label: Horizontal resolution, default: 1 }
+        - { key: horizontal_min_angle, label: Horizontal min angle, unit: rad, default: -3.14159 }
+        - { key: horizontal_max_angle, label: Horizontal max angle, unit: rad, default: 3.14159 }
+        - { key: vertical_samples, label: Vertical samples, default: 1 }
+        - { key: vertical_min_angle, label: Vertical min angle, unit: rad, default: 0.2618 }
+        - { key: vertical_max_angle, label: Vertical max angle, unit: rad, default: 0.2618 }
+        - { key: noise_stddev, label: Noise stddev, unit: m, default: 0.01, hidden: true }
+        - { key: visualize, label: Visualize, default: true, hidden: true }
+
+  sector_scanner:
+    label: Sector scanner
+    update_rate: 1
+    params:
+      - { key: sector_width_deg, label: Sector width, unit: deg, default: 45.0 }
+      - { key: vertical_beamwidth_deg, label: Vertical beamwidth, unit: deg, default: 30.0 }
+      - { key: dwell_time_s, label: Dwell time, unit: s, default: 1.0 }
+      - { key: max_range, label: Max range, unit: m, default: 500.0 }
+
+power_providers:
+  simple_battery:
+    label: Simple Battery
+    params:
+      - { key: capacity_ah, label: Capacity, unit: Ah, default: 100, min: 0 }
+      - { key: initial_soc, label: Initial state of charge (0 to 1), default: 0.95, min: 0, max: 1 }
+      - { key: voltage_min, label: Minimum voltage, unit: V, default: 6, min: 0 }
+      - { key: voltage_nominal, label: Nominal voltage, unit: V, default: 12, min: 0 }
+
+  simple_generator:
+    label: Simple Generator
+    params:
+      - key: fuel_type
+        label: Fuel type
+        default: diesel
+        options:
+          - { value: diesel, label: Diesel }
+          - { value: gasoline, label: Gasoline }
+          - { value: lng, label: Liquefied Natural Gas (LNG) }
+          - { value: methanol, label: Methanol }
+          - { value: hydrogen, label: Hydrogen }
+      - { key: fuel_capacity, label: Fuel capacity, default: 100, min: 0 }
+      - { key: fuel_level_start, label: Initial fuel level, default: 100, min: 0 }
+      - { key: rated_output_w, label: Rated output, unit: W, default: 1000, min: 0 }
+      - { key: efficiency, label: Efficiency (0 to 1), default: 0.5, min: 0, max: 1 }
+      - { key: voltage_nominal, label: Nominal voltage, unit: V, default: 48, min: 0 }
+
+  rpm_generator:
+    label: RPM Generator
+    params:
+      - key: fuel_type
+        label: Fuel type
+        default: diesel
+        options:
+          - { value: diesel, label: Diesel }
+          - { value: gasoline, label: Gasoline }
+          - { value: lng, label: Liquefied Natural Gas (LNG) }
+          - { value: methanol, label: Methanol }
+          - { value: hydrogen, label: Hydrogen }
+      - { key: fuel_capacity, label: Fuel capacity, default: 100, min: 0 }
+      - { key: fuel_level_start, label: Initial fuel level, default: 100, min: 0 }
+      - { key: rated_output_w, label: Rated output, unit: W, default: 1000, min: 0 }
+      - { key: rated_rpm, label: Rated speed, unit: rpm, default: 2000, min: 0 }
+      - { key: efficiency, label: Efficiency (0 to 1), default: 0.5, min: 0, max: 1 }
+      - { key: voltage_nominal, label: Nominal voltage, unit: V, default: 48, min: 0 }

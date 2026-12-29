@@ -46,11 +46,16 @@ EntitySpawner::EntitySpawner(
     , m_world_entity{world_entity}
     , m_creator{creator}
 {
+    std::string defaults_error;
+    m_defaults = common::Defaults::loadFromEnv(defaults_error);
+    if (!m_defaults)
+        m_logger->error("EntitySpawner: lotusim_defaults.yaml not loaded ({})", defaults_error);
 }
 
 std::optional<std::tuple<uint16_t, std::string>> EntitySpawner::addEntity(
     const lotusim_msgs::msg::MASCmd& msg)
 {
+    const common::Defaults* defaults = m_defaults ? &*m_defaults : nullptr;
     sdf::Root root;
     sdf::Errors errors;
 
@@ -135,7 +140,7 @@ std::optional<std::tuple<uint16_t, std::string>> EntitySpawner::addEntity(
                 if (const auto* n = m_ecm.Component<gz::sim::components::Name>(m_world_entity))
                     world = n->Data();
                 const auto sensors_result = SensorBuilder::apply(
-                    sdf_doc, model_elem, sensors_elem, {world, vessel});
+                    sdf_doc, model_elem, sensors_elem, {world, vessel, defaults});
                 m_logger->info(
                     "EntitySpawner::addEntity: sensors for '{}': {} added, {} overridden",
                     vessel,
@@ -149,7 +154,7 @@ std::optional<std::tuple<uint16_t, std::string>> EntitySpawner::addEntity(
             }
 
             if (tinyxml2::XMLElement* power_elem = lotus_elem->FirstChildElement("power_providers")) {
-                const auto power_result = PowerBuilder::apply(sdf_doc, model_elem, power_elem);
+                const auto power_result = PowerBuilder::apply(sdf_doc, model_elem, power_elem, defaults);
                 m_logger->info("EntitySpawner::addEntity: power providers: {} added, {} removed", power_result.added, power_result.removed);
                 for (const auto& w : power_result.warnings)
                     m_logger->warn("EntitySpawner::addEntity: {}", w);
