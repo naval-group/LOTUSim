@@ -283,6 +283,7 @@
           # The root xdyn resolves a YAML's relative mesh and seabed paths against.
           export XDYN_ASSETS_PATH="''${XDYN_ASSETS_PATH:-$LOTUSIM_MODELS_PATH}"
           export LOTUSIM_SCENARIOS_PATH="''${LOTUSIM_SCENARIOS_PATH:-$LOTUSIM_STATE_HOME/scenarios}"
+          export LOTUSIM_DEFAULTS_PATH="''${LOTUSIM_DEFAULTS_PATH:-$LOTUSIM_STATE_HOME/systems/lotusim_common/include/lotusim_common/lotusim_defaults.yaml}"
           export GZ_SIM_RESOURCE_PATH="$LOTUSIM_STATE_HOME:$LOTUSIM_STATE_HOME/models:${assets}:${assets}/models''${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
         '';
 
