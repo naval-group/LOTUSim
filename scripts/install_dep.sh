@@ -99,9 +99,29 @@ apt-get -y install \
   libreadline-dev \
   libcli11-dev \
   >/dev/null || { echo -e "\n❌ Error installing packages." >&2; exit 1; }
-  
+
 # Set Clang as default C++
 update-alternatives --install /usr/bin/c++ c++ /usr/bin/clang++ 100 >/dev/null
+
+# xdyn from the lxdyn release flake.nix pins, so apt and Nix run the same version.
+LXDYN_VERSION=$(sed -n 's|^ *lxdyn.url = "github:naval-group/lxdyn/\(.*\)";$|\1|p' "$(dirname "$0")/../flake.nix")
+if [[ -z "$LXDYN_VERSION" ]]; then
+  echo -e "\n❌ Error: no lxdyn release tag in flake.nix." >&2
+  exit 1
+fi
+if [[ "$(xdyn --version 2>/dev/null | awk 'NR == 1 { print $2 }')" == "$LXDYN_VERSION" ]]; then
+  echo -e "\n✅ xdyn ${LXDYN_VERSION} already installed."
+else
+  echo -e "\n🔧 Installing xdyn ${LXDYN_VERSION}"
+  LXDYN_ARCHIVE="lxdyn-${LXDYN_VERSION}-$(uname -m)-linux"
+  LXDYN_TMP=$(mktemp -d)
+  curl -fsSL -o "$LXDYN_TMP/xdyn.tar.gz" \
+    "https://github.com/naval-group/lxdyn/releases/download/${LXDYN_VERSION}/${LXDYN_ARCHIVE}.tar.gz" &&
+    tar -xzf "$LXDYN_TMP/xdyn.tar.gz" -C /usr/local/bin --strip-components=1 "${LXDYN_ARCHIVE}/xdyn" ||
+    { echo -e "\n❌ Error installing xdyn ${LXDYN_VERSION}." >&2; rm -rf "$LXDYN_TMP"; exit 1; }
+  rm -rf "$LXDYN_TMP"
+  echo -e "\n✅ xdyn ${LXDYN_VERSION} installed"
+fi
 
 echo -e "
 ********************************************************************************************

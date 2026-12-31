@@ -81,15 +81,16 @@
         "src-yaml-cpp": "src-yaml-cpp"
       },
       "locked": {
-        "lastModified": 1795746732,
-        "narHash": "sha256-6V4jREIg5WoBLARVmDk8Mer5CozaSiGO010TAzXZgLI=",
+        "lastModified": 1797826014,
+        "narHash": "sha256-4+oxodfPPLwZ5WrDkFpNHkUagzdx66oThKRGfxWqCzE=",
         "owner": "naval-group",
         "repo": "lxdyn",
-        "rev": "07a9139f93ca965a5b127f6280660aae1fa9ffa9",
+        "rev": "f25efcca7e23abbcf66dbc6d48be7600b50d45a5",
         "type": "github"
       },
       "original": {
         "owner": "naval-group",
+        "ref": "26.12.2",
         "repo": "lxdyn",
         "type": "github"
       }
@@ -117,11 +118,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1793540411,
-        "narHash": "sha256-fiPJ88izTVucjeo2EQ3jk4aWmLg03I1D4vxnX2QjEgE=",
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "0bb2eedc20e4739f29e8045034f2828ad7054f8f",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
         "type": "github"
       },
       "original": {
@@ -182,14 +183,14 @@
     "src-boost": {
       "flake": false,
       "locked": {
-        "lastModified": 1785952113,
-        "narHash": "sha256-w1uASkoqgwIBviozajZrOlPJXyUKRA617zlSCu45Z9o=",
+        "lastModified": 1786538466,
+        "narHash": "sha256-pELLpc1ukOGeX281yOs/SScHWbZB6dUXZE6ZfI0XFEI=",
         "type": "tarball",
-        "url": "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2"
+        "url": "https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-b2-nodocs.tar.xz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2"
+        "url": "https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-b2-nodocs.tar.xz"
       }
     },
     "src-googletest": {
@@ -212,17 +213,17 @@
     "src-grpc": {
       "flake": false,
       "locked": {
-        "lastModified": 1793339113,
-        "narHash": "sha256-Z/V8UrCu76hoX957Mmsxeo3W0e3mxRS5RBeLPjjBLnI=",
-        "ref": "refs/tags/v1.85.1",
-        "rev": "558b7e3b09e42e2160018732acbbf56c9094c84d",
-        "revCount": 59049,
+        "lastModified": 1796023438,
+        "narHash": "sha256-TIzsiQIV3JmHymbBaV4aDu+7+nbdKNx23tGImLVmq7k=",
+        "ref": "refs/tags/v1.86.0",
+        "rev": "a7de7690dfd1a3d94cf77d36399b18f35cf94052",
+        "revCount": 59202,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/grpc/grpc"
       },
       "original": {
-        "ref": "refs/tags/v1.85.1",
+        "ref": "refs/tags/v1.86.0",
         "submodules": true,
         "type": "git",
         "url": "https://github.com/grpc/grpc"
@@ -231,16 +232,16 @@
     "src-hdf5": {
       "flake": false,
       "locked": {
-        "lastModified": 1785271196,
-        "narHash": "sha256-Tp2f8jJjVst0Fd07Wt4+EzjHRRI+8TlD1uWD9sDTw4g=",
+        "lastModified": 1795576652,
+        "narHash": "sha256-0G5TOs20FxaoTsbZ/KMLp/T/b4f771j3QQmysjHZjtI=",
         "owner": "HDFGroup",
         "repo": "hdf5",
-        "rev": "49df1b4e5ca4108d56e80f06321a749da1535268",
+        "rev": "be94c02d56f9a5a5d7cdb5365437d48d44431bd3",
         "type": "github"
       },
       "original": {
         "owner": "HDFGroup",
-        "ref": "2.2.0",
+        "ref": "2.3.0",
         "repo": "hdf5",
         "type": "github"
       }
